@@ -1,0 +1,46 @@
+{
+  "name": "@discord/web",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node --watch --import tsx server.ts",
+    "build": "next build",
+    "start": "NODE_ENV=production node --import tsx server.ts",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@discord/database": "*",
+    "@discord/shared": "*",
+    "@livekit/components-react": "^2.9.9",
+    "@livekit/components-styles": "^1.1.6",
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^17.4.2",
+    "clsx": "^2.1.1",
+    "jose": "^6.2.3",
+    "jsonwebtoken": "^9.0.2",
+    "livekit-client": "^2.13.3",
+    "livekit-server-sdk": "^2.13.0",
+    "lucide-react": "^0.514.0",
+    "next": "^15.3.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1",
+    "tailwind-merge": "^3.3.1",
+    "uuid": "^11.1.0",
+    "zod": "^3.25.67"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/jsonwebtoken": "^9.0.9",
+    "@types/node": "^22.15.30",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.6",
+    "@types/uuid": "^10.0.0",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.4",
+    "tailwindcss": "^3.4.17",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  }
+}

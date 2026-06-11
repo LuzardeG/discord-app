@@ -1,0 +1,23 @@
+{
+  "name": "discord-app",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "start": "npm run start --workspace=@discord/web",
+    "db:generate": "npm run generate --workspace=@discord/database",
+    "db:push": "npm run push --workspace=@discord/database",
+    "db:migrate": "npm run migrate --workspace=@discord/database",
+    "db:studio": "npm run studio --workspace=@discord/database"
+  },
+  "devDependencies": {
+    "dotenv-cli": "^8.0.0",
+    "turbo": "^2.5.4",
+    "typescript": "^5.8.3"
+  },
+  "packageManager": "npm@10.9.2"
+}

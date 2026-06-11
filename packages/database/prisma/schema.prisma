@@ -1,0 +1,242 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ONLINE
+  IDLE
+  DND
+  OFFLINE
+}
+
+enum ChannelType {
+  TEXT
+  VOICE
+}
+
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  username     String     @unique
+  passwordHash String
+  avatarUrl    String?
+  status       UserStatus @default(OFFLINE)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  ownedServers       Server[]                    @relation("ServerOwner")
+  memberships        ServerMember[]
+  messages           Message[]
+  reactions          Reaction[]
+  directMessages     DirectMessage[]
+  conversationMembers DirectConversationMember[]
+  sentFriendRequests FriendRequest[]             @relation("SentRequests")
+  receivedFriendRequests FriendRequest[]         @relation("ReceivedRequests")
+  friendshipsA       Friendship[]                @relation("FriendshipUserA")
+  friendshipsB       Friendship[]                @relation("FriendshipUserB")
+}
+
+model Server {
+  id        String   @id @default(cuid())
+  name      String
+  iconUrl   String?
+  ownerId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner      User              @relation("ServerOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members    ServerMember[]
+  roles      Role[]
+  categories ChannelCategory[]
+  channels   Channel[]
+  invites    Invite[]
+}
+
+model ServerMember {
+  id       String  @id @default(cuid())
+  userId   String
+  serverId String
+  nickname String?
+
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  server Server       @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  roles  MemberRole[]
+
+  @@unique([userId, serverId])
+}
+
+model Role {
+  id          String @id @default(cuid())
+  serverId    String
+  name        String
+  color       String @default("#99aab5")
+  permissions Int    @default(0)
+  position    Int    @default(0)
+
+  server  Server       @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  members MemberRole[]
+
+  @@unique([serverId, name])
+}
+
+model MemberRole {
+  id       String @id @default(cuid())
+  memberId String
+  roleId   String
+
+  member ServerMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  role   Role         @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, roleId])
+}
+
+model ChannelCategory {
+  id       String @id @default(cuid())
+  serverId String
+  name     String
+  position Int    @default(0)
+
+  server   Server    @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  channels Channel[]
+}
+
+model Channel {
+  id         String      @id @default(cuid())
+  serverId   String
+  categoryId String?
+  name       String
+  type       ChannelType @default(TEXT)
+  position   Int         @default(0)
+  createdAt  DateTime    @default(now())
+
+  server   Server           @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  category ChannelCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  messages Message[]
+}
+
+model Message {
+  id        String    @id @default(cuid())
+  channelId String
+  authorId  String
+  content   String
+  replyToId String?
+  editedAt  DateTime?
+  createdAt DateTime  @default(now())
+
+  channel     Channel      @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  author      User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  replyTo     Message?     @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies     Message[]    @relation("MessageReplies")
+  reactions   Reaction[]
+  attachments Attachment[]
+}
+
+model Reaction {
+  id        String @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+}
+
+model Attachment {
+  id        String  @id @default(cuid())
+  messageId String?
+  uploaderId String
+  url       String
+  filename  String
+  mimeType  String
+  size      Int     @default(0)
+  createdAt DateTime @default(now())
+
+  message Message? @relation(fields: [messageId], references: [id], onDelete: Cascade)
+}
+
+model DirectConversation {
+  id        String   @id @default(cuid())
+  name      String?
+  isGroup   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  members  DirectConversationMember[]
+  messages DirectMessage[]
+}
+
+model DirectConversationMember {
+  id             String @id @default(cuid())
+  conversationId String
+  userId         String
+
+  conversation DirectConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+}
+
+model DirectMessage {
+  id             String    @id @default(cuid())
+  conversationId String
+  authorId       String
+  content        String
+  replyToId      String?
+  editedAt       DateTime?
+  createdAt      DateTime  @default(now())
+
+  conversation DirectConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author       User               @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  replyTo      DirectMessage?     @relation("DMReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      DirectMessage[]    @relation("DMReplies")
+}
+
+model Invite {
+  id        String    @id @default(cuid())
+  serverId  String
+  code      String    @unique
+  createdBy String
+  maxUses   Int?
+  uses      Int       @default(0)
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+}
+
+model FriendRequest {
+  id         String              @id @default(cuid())
+  senderId   String
+  receiverId String
+  status     FriendRequestStatus @default(PENDING)
+  createdAt  DateTime            @default(now())
+
+  sender   User @relation("SentRequests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("ReceivedRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+}
+
+model Friendship {
+  id        String   @id @default(cuid())
+  userAId   String
+  userBId   String
+  createdAt DateTime @default(now())
+
+  userA User @relation("FriendshipUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB User @relation("FriendshipUserB", fields: [userBId], references: [id], onDelete: Cascade)
+
+  @@unique([userAId, userBId])
+}
